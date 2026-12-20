@@ -13,7 +13,7 @@ export class SpringEdgeApi implements ICredentialType {
 
 	icon: Icon = { light: 'file:../icons/springedge.svg', dark: 'file:../icons/springedge.dark.svg' };
 
-	documentationUrl = 'https://github.com/adityamittal-dot/n8n-nodes-springedge#credentials';
+	documentationUrl = 'https://github.com/aditya-springedge/n8n-nodes-springedge#credentials';
 
 	properties: INodeProperties[] = [
 		{
@@ -24,6 +24,13 @@ export class SpringEdgeApi implements ICredentialType {
 			required: true,
 			default: '',
 			description: 'API key from the Spring Edge panel',
+		},
+		{
+			// Not shown in the UI. Empty = the real SpringEdge WhatsApp API; set only for tests against a mock server.
+			displayName: 'WhatsApp Base URL',
+			name: 'whatsappBaseUrl',
+			type: 'hidden',
+			default: '',
 		},
 	];
 

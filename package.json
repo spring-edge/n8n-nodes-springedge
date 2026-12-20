@@ -1,7 +1,7 @@
 {
 	"name": "n8n-nodes-springedge",
-	"version": "0.1.2",
-	"description": "n8n community node for Spring Edge SMS: send DLT SMS, check delivery status, balance, sender headers and templates, plus a delivery report trigger",
+	"version": "0.2.0",
+	"description": "n8n community node for Spring Edge SMS and WhatsApp: send DLT SMS and WhatsApp templates, check delivery status, balance, sender headers and templates, plus delivery and WhatsApp triggers",
 	"license": "MIT",
 	"homepage": "https://www.springedge.com",
 	"keywords": [
@@ -9,7 +9,8 @@
 		"n8n",
 		"springedge",
 		"sms",
-		"dlt"
+		"dlt",
+		"whatsapp"
 	],
 	"author": {
 		"name": "Spring Edge",
@@ -36,7 +37,9 @@
 		],
 		"nodes": [
 			"dist/nodes/SpringEdge/SpringEdge.node.js",
-			"dist/nodes/SpringEdgeTrigger/SpringEdgeTrigger.node.js"
+			"dist/nodes/SpringEdgeTrigger/SpringEdgeTrigger.node.js",
+			"dist/nodes/SpringEdgeWhatsApp/SpringEdgeWhatsApp.node.js",
+			"dist/nodes/SpringEdgeWhatsAppTrigger/SpringEdgeWhatsAppTrigger.node.js"
 		]
 	},
 	"devDependencies": {
@@ -51,10 +54,10 @@
 	},
 	"repository": {
 		"type": "git",
-		"url": "git+https://github.com/adityamittal-dot/n8n-nodes-springedge.git"
+		"url": "git+https://github.com/aditya-springedge/n8n-nodes-springedge.git"
 	},
 	"bugs": {
-		"url": "https://github.com/adityamittal-dot/n8n-nodes-springedge/issues"
+		"url": "https://github.com/aditya-springedge/n8n-nodes-springedge/issues"
 	},
 	"publishConfig": {
 		"access": "public"

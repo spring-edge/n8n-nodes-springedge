@@ -1,0 +1,20 @@
+{
+	"node": "n8n-nodes-springedge.springEdgeWhatsAppTrigger",
+	"nodeVersion": "1.0",
+	"codexVersion": "1.0",
+	"categories": [
+		"Communication"
+	],
+	"resources": {
+		"credentialDocumentation": [
+			{
+				"url": "https://github.com/aditya-springedge/n8n-nodes-springedge#credentials"
+			}
+		],
+		"primaryDocumentation": [
+			{
+				"url": "https://github.com/aditya-springedge/n8n-nodes-springedge#whatsapp"
+			}
+		]
+	}
+}
