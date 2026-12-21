@@ -8,12 +8,12 @@
 	"resources": {
 		"credentialDocumentation": [
 			{
-				"url": "https://github.com/aditya-springedge/n8n-nodes-springedge#credentials"
+				"url": "https://github.com/spring-edge/n8n-nodes-springedge#credentials"
 			}
 		],
 		"primaryDocumentation": [
 			{
-				"url": "https://github.com/aditya-springedge/n8n-nodes-springedge#whatsapp"
+				"url": "https://github.com/spring-edge/n8n-nodes-springedge#whatsapp"
 			}
 		]
 	}

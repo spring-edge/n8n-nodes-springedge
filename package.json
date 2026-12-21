@@ -54,10 +54,10 @@
 	},
 	"repository": {
 		"type": "git",
-		"url": "git+https://github.com/aditya-springedge/n8n-nodes-springedge.git"
+		"url": "git+https://github.com/spring-edge/n8n-nodes-springedge.git"
 	},
 	"bugs": {
-		"url": "https://github.com/aditya-springedge/n8n-nodes-springedge/issues"
+		"url": "https://github.com/spring-edge/n8n-nodes-springedge/issues"
 	},
 	"publishConfig": {
 		"access": "public"
