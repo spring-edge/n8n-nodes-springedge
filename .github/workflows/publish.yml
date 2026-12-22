@@ -4,6 +4,7 @@ on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch: # run on a tag: gh workflow run publish.yml --ref v<version> (tag pushes do not always start runs here)
 
 permissions:
   contents: read
