@@ -25,7 +25,8 @@ jobs:
       - run: npm test
       - name: Check tag matches package version
         run: test "v$(node -p 'require("./package.json").version')" = "$GITHUB_REF_NAME"
+      # npm trusted publishing: npm (11.5+) gets a short-lived token from GitHub's OIDC (id-token: write above).
+      # No NPM_TOKEN is used. The package's Trusted Publisher on npmjs.com must be: GitHub Actions,
+      # organization spring-edge, repository n8n-nodes-springedge, workflow publish.yml.
       - name: Publish with provenance (n8n-node release)
         run: npm run release
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

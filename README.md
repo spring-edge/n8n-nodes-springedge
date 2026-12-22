@@ -13,8 +13,9 @@
 
 Self-hosted n8n: **Settings > Community Nodes > Install**, enter `n8n-nodes-springedge`, accept the risk prompt and install.
 
-n8n Cloud: community nodes appear on Cloud only after n8n verifies the package. Until then, use the
-HTTP Request workflows in `workflows/` (they use built-in nodes only).
+n8n Cloud (and self-hosted n8n with verified nodes enabled): this is a verified node. Open the nodes panel,
+search for **Spring Edge** and install it. n8n reviews each new version before it appears there, so the newest
+npm version can reach Cloud a little later. The HTTP Request workflows in `workflows/` use built-in nodes only.
 
 ## Credentials
 
