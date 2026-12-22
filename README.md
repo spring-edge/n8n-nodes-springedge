@@ -1,6 +1,6 @@
 # n8n-nodes-springedge
 
-n8n community nodes for [Spring Edge](https://www.springedge.com) SMS (India, DLT) and WhatsApp Business API.
+**SMS and WhatsApp messaging for n8n**: community nodes for [SpringEdge](https://www.springedge.com) SMS (India, DLT) and the WhatsApp Business API.
 
 - **Spring Edge** node: send SMS, check delivery status, balance, sender headers and DLT templates.
 - **Spring Edge Delivery Trigger** node: receives Spring Edge delivery reports (callback URL).
