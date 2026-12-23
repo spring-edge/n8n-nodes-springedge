@@ -8,7 +8,7 @@ import {
 	type IWebhookResponseData,
 } from 'n8n-workflow';
 
-import { parseWebhook, verifySignature } from '../SpringEdgeWhatsApp/lib/index';
+import { parseWebhook, verifySignature } from '../SpringEdge/whatsapp/index';
 
 export class SpringEdgeWhatsAppTrigger implements INodeType {
 	description: INodeTypeDescription = {
@@ -46,8 +46,9 @@ export class SpringEdgeWhatsAppTrigger implements INodeType {
 				name: 'secret',
 				type: 'string',
 				typeOptions: { password: true },
+				required: true,
 				default: '',
-				description: 'From Webhook settings in the Spring Edge panel. When set, events without a valid X-Hub-Signature-256 are refused (HTTP 401).',
+				description: 'From Webhook settings in the Spring Edge panel. Events without a valid X-Hub-Signature-256 are refused (HTTP 401).',
 			},
 			{
 				displayName: 'Events',
@@ -61,11 +62,20 @@ export class SpringEdgeWhatsAppTrigger implements INodeType {
 				required: true,
 			},
 			{
-				displayName: 'Include Raw',
-				name: 'includeRaw',
-				type: 'boolean',
-				default: false,
-				description: 'Whether to also output the part of the payload each event came from',
+				displayName: 'Options',
+				name: 'options',
+				type: 'collection',
+				placeholder: 'Add Option',
+				default: {},
+				options: [
+					{
+						displayName: 'Include Raw',
+						name: 'includeRaw',
+						type: 'boolean',
+						default: false,
+						description: 'Whether to also output the part of the payload each event came from',
+					},
+				],
 			},
 		],
 	};
@@ -90,7 +100,7 @@ export class SpringEdgeWhatsAppTrigger implements INodeType {
 		const res = this.getResponseObject();
 		const secret = String(this.getNodeParameter('secret', ''));
 		const raw: Uint8Array | string = req.rawBody ? new Uint8Array(req.rawBody) : JSON.stringify(req.body ?? {});
-		if (secret && !verifySignature(raw, req.headers['x-hub-signature-256'], secret)) {
+		if (!secret || !verifySignature(raw, req.headers['x-hub-signature-256'], secret)) {
 			res.status(401).send('Invalid signature');
 			return { noWebhookResponse: true };
 		}
@@ -102,7 +112,8 @@ export class SpringEdgeWhatsAppTrigger implements INodeType {
 			return { noWebhookResponse: true };
 		}
 		const wanted = this.getNodeParameter('events', []) as string[];
-		const includeRaw = this.getNodeParameter('includeRaw', false) as boolean;
+		const options = this.getNodeParameter('options', {}) as { includeRaw?: boolean };
+		const includeRaw = options.includeRaw === true;
 		const items = events
 			.filter((e) => wanted.includes(e.kind))
 			.map((e) => {

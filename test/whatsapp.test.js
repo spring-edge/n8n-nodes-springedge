@@ -1,9 +1,9 @@
 'use strict';
-// WhatsApp node + trigger against the SpringEdge WhatsApp mock server (test/whatsapp-mock-server.mjs, a copy). Run `npm run build` first.
+// WhatsApp resources of the Spring Edge node + WhatsApp trigger against the SpringEdge WhatsApp mock server (test/whatsapp-mock-server.mjs, a copy). Run `npm run build` first.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { createHmac } = require('node:crypto');
-const { SpringEdgeWhatsApp } = require('../dist/nodes/SpringEdgeWhatsApp/SpringEdgeWhatsApp.node.js');
+const { SpringEdge: SpringEdgeWhatsApp } = require('../dist/nodes/SpringEdge/SpringEdge.node.js');
 const { SpringEdgeWhatsAppTrigger } = require('../dist/nodes/SpringEdgeWhatsAppTrigger/SpringEdgeWhatsAppTrigger.node.js');
 
 let server, base, createServer;
@@ -29,7 +29,7 @@ function ctx(params, { apiKey = 'test-key', continueOnFail = false, items = [{ j
 	return {
 		calls,
 		getInputData: () => items,
-		getNode: () => ({ name: 'Spring Edge WhatsApp', type: 'n8n-nodes-springedge.springEdgeWhatsApp', typeVersion: 1, parameters: {} }),
+		getNode: () => ({ name: 'Spring Edge', type: 'n8n-nodes-springedge.springEdge', typeVersion: 1, parameters: {} }),
 		getNodeParameter: (name, _i, fallback) => (name in params ? params[name] : fallback),
 		getExecutionId: () => 'exec-1',
 		getCredentials: async () => ({ apiKey, whatsappBaseUrl: base }),
@@ -40,13 +40,13 @@ function ctx(params, { apiKey = 'test-key', continueOnFail = false, items = [{ j
 const IDS = { phoneNumberId: 'PNID-MOCK', wabaId: 'WABA-MOCK' };
 
 test('template list for the picker', async () => {
-	const opts = await new SpringEdgeWhatsApp().methods.loadOptions.getTemplates.call(ctx({ ...IDS }));
+	const opts = await new SpringEdgeWhatsApp().methods.loadOptions.getWhatsAppTemplates.call(ctx({ ...IDS }));
 	assert.ok(opts.some((o) => o.value === 'order_update|en'));
 });
 
 test('send template: values filled, number cleaned, apikey header, n8n HTTP helper used', async () => {
 	await ctl('/__mock/reset', {});
-	const c = ctx({ resource: 'message', operation: 'sendTemplate', ...IDS, to: '98765 43210', template: 'order_update|en',
+	const c = ctx({ resource: 'whatsappMessage', operation: 'sendTemplate', ...IDS, to: '98765 43210', template: 'order_update|en',
 		bodyValues: { value: [{ text: 'Asha' }, { text: '#1042' }] }, options: { reference: 'order-1042' } });
 	const [[out]] = await new SpringEdgeWhatsApp().execute.call(c);
 	assert.match(out.json.messageId, /^wamid\./);
@@ -57,22 +57,22 @@ test('send template: values filled, number cleaned, apikey header, n8n HTTP help
 	assert.equal(last.to, '919876543210');
 	assert.deepEqual(last.template.components[0].parameters.map((p) => p.text), ['Asha', '#1042']);
 	assert.equal(last.biz_opaque_callback_data, 'order-1042');
-	await new SpringEdgeWhatsApp().execute.call(ctx({ resource: 'message', operation: 'sendTemplate', ...IDS, to: '98765 43210', template: 'order_update|en',
+	await new SpringEdgeWhatsApp().execute.call(ctx({ resource: 'whatsappMessage', operation: 'sendTemplate', ...IDS, to: '98765 43210', template: 'order_update|en',
 		bodyValues: { value: [{ text: 'Asha' }, { text: '#1042' }] } }));
 	assert.equal((await ctl('/__mock/stats')).sends, 1, 're-running the same execution item does not send twice');
 });
 
 test('named, document header and buttons', async () => {
 	await ctl('/__mock/reset', {});
-	await new SpringEdgeWhatsApp().execute.call(ctx({ resource: 'message', operation: 'sendTemplate', ...IDS, to: '9876543210', template: 'appointment_reminder|en',
+	await new SpringEdgeWhatsApp().execute.call(ctx({ resource: 'whatsappMessage', operation: 'sendTemplate', ...IDS, to: '9876543210', template: 'appointment_reminder|en',
 		bodyValues: { value: [{ name: 'first_name', text: 'Asha' }, { name: 'date', text: '1 Jan' }] } }));
 	assert.equal((await ctl('/__mock/stats')).last.template.components[0].parameters[0].parameter_name, 'first_name');
-	await new SpringEdgeWhatsApp().execute.call(ctx({ resource: 'message', operation: 'sendTemplate', ...IDS, to: '9876543210', template: 'invoice_ready|en',
-		bodyValues: { value: [{ text: 'Asha' }] }, header: 'https://x.example/i.pdf', headerFilename: 'Invoice.pdf' }, { items: [{ json: {} }] }));
+	await new SpringEdgeWhatsApp().execute.call(ctx({ resource: 'whatsappMessage', operation: 'sendTemplate', ...IDS, to: '9876543210', template: 'invoice_ready|en',
+		bodyValues: { value: [{ text: 'Asha' }] }, options: { header: 'https://x.example/i.pdf', headerFilename: 'Invoice.pdf' } }, { items: [{ json: {} }] }));
 	const doc = (await ctl('/__mock/stats')).last.template.components.find((x) => x.type === 'header').parameters[0].document;
 	assert.deepEqual(doc, { link: 'https://x.example/i.pdf', filename: 'Invoice.pdf' });
-	await new SpringEdgeWhatsApp().execute.call(ctx({ resource: 'message', operation: 'sendTemplate', ...IDS, to: '9876543210', template: 'festive_offer|en',
-		bodyValues: { value: [{ text: 'Asha' }] }, header: 'https://x.example/o.jpg', buttonValues: { value: [{ text: 'offers' }, { text: 'SAVE20' }] } }));
+	await new SpringEdgeWhatsApp().execute.call(ctx({ resource: 'whatsappMessage', operation: 'sendTemplate', ...IDS, to: '9876543210', template: 'festive_offer|en',
+		bodyValues: { value: [{ text: 'Asha' }] }, options: { header: 'https://x.example/o.jpg' }, buttonValues: { value: [{ text: 'offers' }, { text: 'SAVE20' }] } }));
 	const btns = (await ctl('/__mock/stats')).last.template.components.filter((x) => x.type === 'button');
 	assert.equal(btns.length, 2, 'both value buttons filled');
 	assert.equal(btns.find((b) => b.sub_type === 'url').parameters[0].text, 'offers');
@@ -81,14 +81,14 @@ test('named, document header and buttons', async () => {
 
 test('button values: missing second value refused, too many refused, nothing sent', async () => {
 	await ctl('/__mock/reset', {});
-	const base = { resource: 'message', operation: 'sendTemplate', ...IDS, to: '9876543210', template: 'festive_offer|en',
-		bodyValues: { value: [{ text: 'Asha' }] }, header: 'https://x.example/o.jpg' };
+	const base = { resource: 'whatsappMessage', operation: 'sendTemplate', ...IDS, to: '9876543210', template: 'festive_offer|en',
+		bodyValues: { value: [{ text: 'Asha' }] }, options: { header: 'https://x.example/o.jpg' } };
 	await assert.rejects(new SpringEdgeWhatsApp().execute.call(ctx({ ...base, buttonValues: { value: [{ text: 'offers' }] } })), /button 1 needs a value/);
 	await assert.rejects(new SpringEdgeWhatsApp().execute.call(ctx({ ...base, buttonValues: { value: [{ text: 'a' }, { text: 'b' }, { text: 'c' }] } })), /2 buttons that take a value, but 3/);
 	await assert.rejects(new SpringEdgeWhatsApp().execute.call(ctx({ ...base, buttonValues: { value: [{ text: '' }, { text: 'SAVE20' }] } })), /button 0 needs a value/);
 	assert.equal((await ctl('/__mock/stats')).sends, 0);
 	// OTP (authentication) template: buttons filled by the library, extra button values ignored.
-	await new SpringEdgeWhatsApp().execute.call(ctx({ resource: 'message', operation: 'sendTemplate', ...IDS, to: '9876543210', template: 'otp|en',
+	await new SpringEdgeWhatsApp().execute.call(ctx({ resource: 'whatsappMessage', operation: 'sendTemplate', ...IDS, to: '9876543210', template: 'otp|en',
 		bodyValues: { value: [{ text: '123456' }] }, buttonValues: { value: [{ text: 'ignored' }] } }));
 	const otpBtn = (await ctl('/__mock/stats')).last.template.components.find((x) => x.type === 'button');
 	assert.equal(otpBtn.parameters[0].text, '123456');
@@ -96,26 +96,44 @@ test('button values: missing second value refused, too many refused, nothing sen
 
 test('missing value is refused before sending, with a clear error', async () => {
 	await ctl('/__mock/reset', {});
-	await assert.rejects(new SpringEdgeWhatsApp().execute.call(ctx({ resource: 'message', operation: 'sendTemplate', ...IDS, to: '9876543210',
+	await assert.rejects(new SpringEdgeWhatsApp().execute.call(ctx({ resource: 'whatsappMessage', operation: 'sendTemplate', ...IDS, to: '9876543210',
 		template: 'order_update|en', bodyValues: { value: [{ text: 'Asha' }] } })), /needs 2 values/);
 	assert.equal((await ctl('/__mock/stats')).sends, 0);
 });
 
 test('text outside the window: continueOnFail gives code and fallback flag', async () => {
-	const [[out]] = await new SpringEdgeWhatsApp().execute.call(ctx({ resource: 'message', operation: 'sendText', ...IDS, to: '9000000001', text: 'hi' }, { continueOnFail: true }));
+	const [[out]] = await new SpringEdgeWhatsApp().execute.call(ctx({ resource: 'whatsappMessage', operation: 'sendText', ...IDS, to: '9000000001', text: 'hi' }, { continueOnFail: true }));
 	assert.equal(out.json.code, 131047);
 	assert.equal(out.json.canFallBackToSms, true);
 });
 
 test('media, status, lists, wrong key', async () => {
-	const [[m]] = await new SpringEdgeWhatsApp().execute.call(ctx({ resource: 'message', operation: 'sendMedia', ...IDS, to: '9876543210', mediaType: 'document', mediaLink: 'https://x.example/a.pdf', caption: 'Bill', filename: 'a.pdf' }));
-	const [[s]] = await new SpringEdgeWhatsApp().execute.call(ctx({ resource: 'message', operation: 'getStatus', ...IDS, messageId: m.json.messageId }));
+	const [[m]] = await new SpringEdgeWhatsApp().execute.call(ctx({ resource: 'whatsappMessage', operation: 'sendMedia', ...IDS, to: '9876543210', mediaType: 'document', mediaLink: 'https://x.example/a.pdf', options: { caption: 'Bill', filename: 'a.pdf' } }));
+	const [[s]] = await new SpringEdgeWhatsApp().execute.call(ctx({ resource: 'whatsappMessage', operation: 'getStatus', ...IDS, messageId: m.json.messageId }));
 	assert.equal(s.json.status, 'delivered');
-	const [nums] = await new SpringEdgeWhatsApp().execute.call(ctx({ resource: 'account', operation: 'listNumbers', ...IDS }));
+	const [nums] = await new SpringEdgeWhatsApp().execute.call(ctx({ resource: 'whatsappAccount', operation: 'listNumbers', ...IDS }));
 	assert.equal(nums[0].json.id, 'PNID-MOCK');
-	const [tpls] = await new SpringEdgeWhatsApp().execute.call(ctx({ resource: 'account', operation: 'listTemplates', ...IDS }));
+	const [tpls] = await new SpringEdgeWhatsApp().execute.call(ctx({ resource: 'whatsappAccount', operation: 'listTemplates', ...IDS }));
 	assert.ok(tpls.length >= 4);
-	await assert.rejects(new SpringEdgeWhatsApp().execute.call(ctx({ resource: 'account', operation: 'listNumbers', ...IDS }, { apiKey: 'sms-only-key' })), /190/);
+	await assert.rejects(new SpringEdgeWhatsApp().execute.call(ctx({ resource: 'whatsappAccount', operation: 'listNumbers', ...IDS }, { apiKey: 'sms-only-key' })), (e) => {
+		assert.equal(e.constructor.name, 'NodeApiError', 'HTTP refusals reach n8n as NodeApiError');
+		assert.match(e.message, /190/);
+		return true;
+	});
+	await assert.rejects(new SpringEdgeWhatsApp().execute.call(ctx({ resource: 'whatsappMessage', operation: 'sendText', ...IDS, to: 'abc', text: 'hi' })), (e) => {
+		assert.equal(e.constructor.name, 'NodeOperationError', 'input problems reach n8n as NodeOperationError');
+		return true;
+	});
+});
+
+test('one action node: SMS defaults unchanged, WhatsApp added as resources', () => {
+	const d = new SpringEdgeWhatsApp().description;
+	assert.equal(d.name, 'springEdge');
+	const resource = d.properties.find((p) => p.name === 'resource');
+	assert.equal(resource.default, 'sms');
+	assert.deepEqual(resource.options.map((o) => o.value), ['sms', 'account', 'sender', 'template', 'whatsappAccount', 'whatsappMessage']);
+	const pkg = require('../package.json');
+	assert.deepEqual(pkg.n8n.nodes.filter((n) => !/Trigger/.test(n)), ['dist/nodes/SpringEdge/SpringEdge.node.js']);
 });
 
 function hookCtx(params, rawBody, headers = {}) {
@@ -139,11 +157,14 @@ test('trigger: signed events become items; bad signature refused; filter by kind
 	assert.equal(bad.res.code, 401);
 	assert.equal(r.noWebhookResponse, true);
 	const st = await ctl('/__mock/webhook-sample?kind=status');
-	({ ctx: c } = hookCtx({ secret: '', events: ['message'] }, st.body));
+	const sig = 'sha256=' + createHmac('sha256', 's3').update(st.body).digest('hex');
+	({ ctx: c } = hookCtx({ secret: 's3', events: ['message'] }, st.body, { 'x-hub-signature-256': sig }));
 	r = await t.webhook.call(c);
 	assert.deepEqual(r.workflowData, [], 'status filtered out');
-	const sig = 'sha256=' + createHmac('sha256', 's3').update(st.body).digest('hex');
-	({ ctx: c } = hookCtx({ secret: 's3', events: ['status'], includeRaw: true }, st.body, { 'x-hub-signature-256': sig }));
+	const unsigned = hookCtx({ secret: '', events: ['status'] }, st.body);
+	r = await t.webhook.call(unsigned.ctx);
+	assert.equal(unsigned.res.code, 401, 'no signing secret set: refused');
+	({ ctx: c } = hookCtx({ secret: 's3', events: ['status'], options: { includeRaw: true } }, st.body, { 'x-hub-signature-256': sig }));
 	r = await t.webhook.call(c);
 	assert.equal(r.workflowData[0][0].json.status, 'delivered');
 	assert.ok(r.workflowData[0][0].json.raw);

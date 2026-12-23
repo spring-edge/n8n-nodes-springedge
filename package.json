@@ -1,6 +1,6 @@
 {
 	"name": "n8n-nodes-springedge",
-	"version": "0.2.1",
+	"version": "0.3.0",
 	"description": "n8n community node for Spring Edge SMS and WhatsApp: send DLT SMS and WhatsApp templates, check delivery status, balance, sender headers and templates, plus delivery and WhatsApp triggers",
 	"license": "MIT",
 	"homepage": "https://www.springedge.com",
@@ -38,7 +38,6 @@
 		"nodes": [
 			"dist/nodes/SpringEdge/SpringEdge.node.js",
 			"dist/nodes/SpringEdgeTrigger/SpringEdgeTrigger.node.js",
-			"dist/nodes/SpringEdgeWhatsApp/SpringEdgeWhatsApp.node.js",
 			"dist/nodes/SpringEdgeWhatsAppTrigger/SpringEdgeWhatsAppTrigger.node.js"
 		]
 	},

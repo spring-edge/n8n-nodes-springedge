@@ -1,4 +1,3 @@
-/* eslint-disable @n8n/community-nodes/require-node-api-error -- shared SpringEdge library: the node turns every error into a NodeOperationError */
 import { ValidationError } from './errors.js';
 import { hmacSha256, toHex } from './sha256.js';
 import { fromUtf8, isPlainObject, toInt, utf8 } from './util.js';
@@ -92,11 +91,14 @@ export function normalizeErrors(v: unknown): WebhookError[] {
 export function parseWebhook(raw: string | Uint8Array | Record<string, unknown>): WebhookEvent[] {
   let payload: unknown = raw;
   if (typeof raw === 'string' || raw instanceof Uint8Array) {
+    let parsed = false;
     try {
       payload = JSON.parse(typeof raw === 'string' ? raw : fromUtf8(raw));
+      parsed = true;
     } catch {
-      throw new ValidationError('Webhook body is not valid JSON');
+      // handled below, outside the catch
     }
+    if (!parsed) throw new ValidationError('Webhook body is not valid JSON');
   }
   if (!isPlainObject(payload)) throw new ValidationError('Webhook body is not a JSON object');
   const events: WebhookEvent[] = [];

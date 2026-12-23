@@ -11,6 +11,14 @@ import {
 	type INodeTypeDescription,
 } from 'n8n-workflow';
 import { fillTemplate, springEdgeRequest } from './GenericFunctions';
+import { whatsappFields, whatsappOperations } from './WhatsAppDescription';
+import {
+	executeWhatsApp,
+	getWhatsAppTemplates,
+	isWhatsAppError,
+	toNodeError,
+	whatsappErrorItem,
+} from './WhatsAppFunctions';
 
 export class SpringEdge implements INodeType {
 	description: INodeTypeDescription = {
@@ -23,7 +31,7 @@ export class SpringEdge implements INodeType {
 		group: ['output'],
 		version: 1,
 		subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
-		description: 'Send DLT SMS and read delivery status with Spring Edge',
+		description: 'Send DLT SMS and WhatsApp messages with Spring Edge and check their status',
 		defaults: { name: 'Spring Edge' },
 		usableAsTool: true,
 		inputs: [NodeConnectionTypes.Main],
@@ -36,10 +44,12 @@ export class SpringEdge implements INodeType {
 				type: 'options',
 				noDataExpression: true,
 				options: [
-					{ name: 'Account', value: 'account' },
-					{ name: 'Sender', value: 'sender' },
 					{ name: 'SMS', value: 'sms' },
-					{ name: 'Template', value: 'template' },
+					{ name: 'SMS Account', value: 'account' },
+					{ name: 'SMS Sender', value: 'sender' },
+					{ name: 'SMS Template', value: 'template' },
+					{ name: 'WhatsApp Account', value: 'whatsappAccount' },
+					{ name: 'WhatsApp Message', value: 'whatsappMessage' },
 				],
 				default: 'sms',
 			},
@@ -125,6 +135,7 @@ export class SpringEdge implements INodeType {
 				],
 				default: 'listTemplates',
 			},
+			...whatsappOperations,
 
 			// SMS > Send
 			{
@@ -283,6 +294,9 @@ export class SpringEdge implements INodeType {
 					},
 				],
 			},
+
+			// WhatsApp
+			...whatsappFields,
 		],
 	};
 
@@ -296,12 +310,14 @@ export class SpringEdge implements INodeType {
 					value: h.header_name as string,
 				}));
 			},
+			getWhatsAppTemplates,
 		},
 	};
 
 	async execute(this: IExecuteFunctions): Promise<INodeExecutionData[][]> {
 		const items = this.getInputData();
 		const returnData: INodeExecutionData[] = [];
+		const whatsappTemplates = new Map<string, IDataObject>();
 
 		for (let i = 0; i < items.length; i++) {
 			try {
@@ -309,7 +325,9 @@ export class SpringEdge implements INodeType {
 				const operation = this.getNodeParameter('operation', i) as string;
 				let result: IDataObject | IDataObject[];
 
-				if (resource === 'sms' && operation === 'send') {
+				if (resource === 'whatsappMessage' || resource === 'whatsappAccount') {
+					result = await executeWhatsApp.call(this, i, operation, whatsappTemplates);
+				} else if (resource === 'sms' && operation === 'send') {
 					const to = (this.getNodeParameter('to', i) as string)
 						.split(',')
 						.map((n) => n.trim())
@@ -381,6 +399,13 @@ export class SpringEdge implements INodeType {
 				const list = Array.isArray(result) ? result : [result];
 				for (const json of list) returnData.push({ json, pairedItem: { item: i } });
 			} catch (error) {
+				if (isWhatsAppError(error)) {
+					if (this.continueOnFail()) {
+						returnData.push({ json: whatsappErrorItem(error), pairedItem: { item: i } });
+						continue;
+					}
+					throw toNodeError(this, error, i);
+				}
 				if (this.continueOnFail()) {
 					returnData.push({
 						json: { error: (error as Error).message },

@@ -1,4 +1,3 @@
-/* eslint-disable @n8n/community-nodes/require-node-api-error -- shared SpringEdge library: the node turns every error into a NodeOperationError */
 import { SpringEdgeWhatsAppError, ValidationError } from './errors.js';
 import { normalizePhone } from './phone.js';
 import { buildTemplateComponents, TemplateValues } from './templates.js';
@@ -522,12 +521,16 @@ export class WhatsAppClient {
     const url = this.baseUrl + path;
 
     for (let attempt = 0; ; attempt++) {
-      let res: TransportResponse;
+      // The transport failure is recorded, not thrown from the catch, so hosts such as n8n see one error type.
+      let res: TransportResponse | undefined;
+      let failure = '';
       try {
         res = await this.transport({ method, url, headers: { ...headers }, body, timeoutMs: this.timeoutMs });
       } catch (e) {
-        const msg = e instanceof Error ? e.message : String(e);
-        throw new SpringEdgeWhatsAppError(`No answer from SpringEdge (${msg}): the message may or may not have been sent`, 'unknown', { details: msg });
+        failure = e instanceof Error ? e.message : String(e);
+      }
+      if (res === undefined) {
+        throw new SpringEdgeWhatsAppError(`No answer from SpringEdge (${failure}): the message may or may not have been sent`, 'unknown', { details: failure });
       }
       if (res.status === 429 && attempt < this.maxRetries) {
         const wait = Math.min(60, Math.max(1, retryAfterSeconds(res.headers) ?? 1));
