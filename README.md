@@ -72,7 +72,7 @@ the **Phone Number ID** and **WABA ID** from the Spring Edge panel (WhatsApp > C
 | WhatsApp Account | List Numbers | Your WhatsApp numbers and quality rating |
 | WhatsApp Account | List Templates | Approved templates |
 
-Each send carries an idempotency key (default: execution + node + item), so re-running the same item
+Each send carries an idempotency key (default: execution + node + loop run + item), so re-running the same item
 does not send or charge twice. **Reference** (option) comes back in delivery updates and Get Status.
 With **Continue On Fail**, errors come back as items with `code`, `kind` and `canFallBackToSms`
 (e.g. 131047, outside the 24-hour window): route those to a Spring Edge node with the SMS resource for an SMS fallback.

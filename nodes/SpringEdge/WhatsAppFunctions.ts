@@ -129,7 +129,14 @@ export async function executeWhatsApp(
 	const sendOpts = {
 		idempotencyKey:
 			(opts.idempotencyKey as string) ||
-			idempotencyKey('n8n', this.getExecutionId?.() ?? 'manual', this.getNode().name, i),
+			idempotencyKey(
+				'n8n',
+				this.getExecutionId?.() ?? 'manual',
+				this.getNode().name,
+				// In a loop the node runs several times with the same item numbers.
+				Number(this.evaluateExpression('{{ $runIndex }}', i)) || 0,
+				i,
+			),
 		...(opts.reference ? { reference: String(opts.reference) } : {}),
 	};
 	const to = () => String(this.getNodeParameter('to', i));

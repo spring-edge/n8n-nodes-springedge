@@ -24,7 +24,7 @@ async function httpRequest(o) {
 	return { statusCode: r.status, headers, body: Buffer.from(await r.arrayBuffer()) };
 }
 
-function ctx(params, { apiKey = 'test-key', continueOnFail = false, items = [{ json: {} }] } = {}) {
+function ctx(params, { apiKey = 'test-key', continueOnFail = false, items = [{ json: {} }], runIndex = 0 } = {}) {
 	const calls = [];
 	return {
 		calls,
@@ -32,6 +32,7 @@ function ctx(params, { apiKey = 'test-key', continueOnFail = false, items = [{ j
 		getNode: () => ({ name: 'Spring Edge', type: 'n8n-nodes-springedge.springEdge', typeVersion: 1, parameters: {} }),
 		getNodeParameter: (name, _i, fallback) => (name in params ? params[name] : fallback),
 		getExecutionId: () => 'exec-1',
+		evaluateExpression: (expression) => (expression === '{{ $runIndex }}' ? runIndex : undefined),
 		getCredentials: async () => ({ apiKey, whatsappBaseUrl: base }),
 		continueOnFail: () => continueOnFail,
 		helpers: { httpRequest: async (o) => { calls.push(o); return httpRequest(o); } },
@@ -60,6 +61,17 @@ test('send template: values filled, number cleaned, apikey header, n8n HTTP help
 	await new SpringEdgeWhatsApp().execute.call(ctx({ resource: 'whatsappMessage', operation: 'sendTemplate', ...IDS, to: '98765 43210', template: 'order_update|en',
 		bodyValues: { value: [{ text: 'Asha' }, { text: '#1042' }] } }));
 	assert.equal((await ctl('/__mock/stats')).sends, 1, 're-running the same execution item does not send twice');
+});
+
+test('loop: the same item number in the next run is a new message', async () => {
+	await ctl('/__mock/reset', {});
+	const order = (name, runIndex) => new SpringEdgeWhatsApp().execute.call(ctx({ resource: 'whatsappMessage', operation: 'sendTemplate', ...IDS, to: '98765 43210', template: 'order_update|en',
+		bodyValues: { value: [{ text: name }, { text: '#1' }] } }, { runIndex }));
+	await order('Asha', 0);
+	await order('Ravi', 1);
+	assert.equal((await ctl('/__mock/stats')).sends, 2);
+	await order('Ravi', 1);
+	assert.equal((await ctl('/__mock/stats')).sends, 2, 'repeating the same run does not send twice');
 });
 
 test('named, document header and buttons', async () => {
